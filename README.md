@@ -1,86 +1,86 @@
 # Olimpo
 
-**Una base de operaciones personal al estilo Jarvis o TARS: un agente central, Hermes, que trabaja contigo y controla la casa.**
+**A personal operations base in the spirit of Jarvis or TARS: a central agent, Hermes, that works alongside you and runs the house.**
 
-Olimpo junta en un solo sistema el trabajo (atención de tickets de soporte de software, código y despliegues) y el hogar (voz, cámara, luces, consolas y música). Cada parte lleva el nombre de un dios griego. Hermes coordina y decide a quién delegar, y todo lo crítico pasa por tu aprobación.
+Olimpo brings work (software support tickets, code and deployments) and home (voice, camera, lights, consoles and music) into a single system. Every component is named after a Greek god. Hermes coordinates and decides who to delegate to, and anything critical goes through your approval.
 
-> Estado: en construcción. Hermes ya clasifica tickets y delega código; la domótica se arma por fases. Ver [la hoja de ruta](docs/fases.md).
+> Status: under construction. Hermes already triages tickets and delegates code; home automation is being built in phases. See [the roadmap](docs/roadmap.md).
 
-## El panteón
+## The pantheon
 
-| Dios | Componente | Rol | Capa |
+| God | Component | Role | Layer |
 | --- | --- | --- | --- |
-| **Hermes** | Hermes Agent | Coordina todo, clasifica tickets (N1, N2, N3, especial) y delega | Atlas |
-| **Hefesto** | Claude Code | Las manos: programa en los repositorios | Nube |
-| **Atlas** | Raspberry Pi 4 + Home Assistant + Mosquitto | El cuerpo: carga con la casa, el bus MQTT y el MCP | Siempre encendida |
-| **Mnemósine** | Obsidian | La memoria: reglas, casos resueltos y rutinas | Atlas |
-| **Prometeo** | PC con Gemma (Ollama), Frigate y Whisper | El fuego: piensa en local y se prende por Wake-on-LAN | Bajo demanda |
-| **Argos** | Cámara Tapo C260 + Frigate | Los ojos: detecta personas y reconoce caras | Casa |
-| **Eco** | Echo Dot 5 rooteado | Boca y oídos: satélite de voz de Home Assistant | Casa |
-| **Nike** | PS5, Switch 2 y PC | Modo gaming | Casa |
-| **Dionisio** | Spotify y Apple Music | La música | Casa |
+| **Hermes** | Hermes Agent | Coordinates everything, triages tickets (L1, L2, L3, special) and delegates | Atlas |
+| **Hephaestus** | Claude Code | The hands: writes code in the repositories | Cloud |
+| **Atlas** | Raspberry Pi 4 + Home Assistant + Mosquitto | The body: carries the house, the MQTT bus and the MCP | Always on |
+| **Mnemosyne** | Obsidian | The memory: rules, solved cases and routines | Atlas |
+| **Prometheus** | PC with Gemma (Ollama), Frigate and Whisper | The fire: thinks locally and wakes up via Wake-on-LAN | On demand |
+| **Argus** | Tapo C260 camera + Frigate | The eyes: detects people and recognizes faces | Home |
+| **Echo** | Rooted Echo Dot 5 | Mouth and ears: Home Assistant voice satellite | Home |
+| **Nike** | PS5, Switch 2 and PC | Gaming mode | Home |
+| **Dionysus** | Spotify and Apple Music | The music | Home |
 
-Claude es el cerebro de conversación y Claude Duet se encarga de los avisos proactivos.
+Claude is the conversational brain and Claude Duet handles proactive notifications.
 
-## Arquitectura
+## Architecture
 
 ```mermaid
 flowchart LR
-  NUBE[Nube<br/>Claude · Duet · Hefesto · GitHub · Despliegues · WhatsApp]
-  ATLAS[Atlas · siempre encendida<br/>Hermes · Home Assistant · Mosquitto · Mnemósine]
-  PROM[Prometeo · bajo demanda<br/>Gemma · Frigate · Whisper + Piper]
-  CASA[Casa · red IoT separada<br/>Eco · Argos · pantalla · Xiaomi · Nike · Dionisio]
-  NUBE <-- MCP y API --> ATLAS
-  ATLAS <-- Wake-on-LAN y MQTT --> PROM
-  ATLAS <-- MQTT, ESPHome, integraciones --> CASA
+  CLOUD[Cloud<br/>Claude · Duet · Hephaestus · GitHub · Deployments · WhatsApp]
+  ATLAS[Atlas · always on<br/>Hermes · Home Assistant · Mosquitto · Mnemosyne]
+  PROM[Prometheus · on demand<br/>Gemma · Frigate · Whisper + Piper]
+  HOME[Home · isolated IoT network<br/>Echo · Argus · display · Xiaomi · Nike · Dionysus]
+  CLOUD <-- MCP and API --> ATLAS
+  ATLAS <-- Wake-on-LAN and MQTT --> PROM
+  ATLAS <-- MQTT, ESPHome, integrations --> HOME
 ```
 
-El detalle completo está en [docs/arquitectura.md](docs/arquitectura.md). El [diagrama interactivo](docs/diagrama/index.html) se puede ampliar, mover y explorar nodo por nodo. Para verlo, descárgalo y ábrelo en el navegador, o publícalo con GitHub Pages.
+Full details are in [docs/architecture.md](docs/architecture.md). The [interactive diagram](docs/diagram/index.html) can be zoomed, panned and explored node by node. To view it, download it and open it in a browser, or publish it with GitHub Pages.
 
-## Principios
+## Principles
 
-1. **Atlas siempre encendido, Prometeo bajo demanda.** Si la PC está apagada, la casa sigue funcionando.
-2. **Un solo bus:** todo se comunica por MQTT.
-3. **Una sola puerta para la IA:** el MCP de Home Assistant y el MCP del ERP.
-4. **Una sola memoria:** Mnemósine.
-5. **Permisos en dos niveles:** lo rutinario se hace solo. Lo crítico (commits, producción, apagar la PC, desactivar la cámara) se aprueba por WhatsApp.
-6. **Red IoT separada** para Eco, Argos y los aparatos de la casa.
-7. **Acceso remoto por Tailscale**, sin abrir puertos.
+1. **Atlas always on, Prometheus on demand.** If the PC is off, the house keeps working.
+2. **One bus:** everything talks over MQTT.
+3. **One door for AI:** the Home Assistant MCP and the ERP MCP.
+4. **One memory:** Mnemosyne.
+5. **Two-tier permissions:** routine actions run on their own. Critical ones (commits, production, shutting down the PC, disabling the camera) are approved over WhatsApp.
+6. **Isolated IoT network** for Echo, Argus and the home devices.
+7. **Remote access through Tailscale**, with no open ports.
 
-## Documentación
+## Documentation
 
-| Documento | Contenido |
+| Document | Contents |
 | --- | --- |
-| [Arquitectura](docs/arquitectura.md) | Capas, conexiones y flujos de ticket y de voz |
-| [Lista de materiales](docs/materiales.md) | El hardware que ya existe y lo recomendado para completarlo |
-| [Conexiones](docs/conexiones.md) | Quién habla con quién, por dónde y para qué |
-| [Hoja de ruta](docs/fases.md) | Fases de la 0 a la 5, con sus tareas |
-| [Eco: rootear el Echo Dot 5](docs/eco-echo-dot-5.md) | Soldadura en J9, fastboot y flasheo |
-| [Personalidad estilo TARS](docs/soul-parametros.md) | Parámetros de humor y honestidad para el SOUL.md |
+| [Architecture](docs/architecture.md) | Layers, connections, and ticket and voice flows |
+| [Bill of materials](docs/bill-of-materials.md) | Existing hardware and what's recommended to complete it |
+| [Connections](docs/connections.md) | Who talks to whom, how and why |
+| [Roadmap](docs/roadmap.md) | Phases 0 to 5 with their tasks |
+| [Echo: rooting the Echo Dot 5](docs/eco-echo-dot-5.md) | Soldering on J9, fastboot and flashing |
+| [TARS-style personality](docs/soul-parameters.md) | Humor and honesty parameters for SOUL.md |
 
-## Estructura
+## Structure
 
 ```
 olimpo/
 ├── README.md
 ├── LICENSE
 └── docs/
-    ├── arquitectura.md
-    ├── materiales.md
-    ├── conexiones.md
-    ├── fases.md
+    ├── architecture.md
+    ├── bill-of-materials.md
+    ├── connections.md
+    ├── roadmap.md
     ├── eco-echo-dot-5.md
-    ├── soul-parametros.md
-    └── diagrama/
+    ├── soul-parameters.md
+    └── diagram/
         └── index.html
 ```
 
-## Proyectos relacionados
+## Related projects
 
-- [echo-dot-assist](https://github.com/Gamer92000/echo-dot-assist): convierte el Echo Dot en un satélite de voz de Home Assistant.
-- [awesome-jarvis](https://github.com/csells/awesome-jarvis): recursos para construir un J.A.R.V.I.S. real.
-- [Jarvis-AIO](https://community.home-assistant.io/t/jarvis-aio/1027117): un mayordomo de IA para Home Assistant.
+- [echo-dot-assist](https://github.com/Gamer92000/echo-dot-assist): turns the Echo Dot into a Home Assistant voice satellite.
+- [awesome-jarvis](https://github.com/csells/awesome-jarvis): resources for building a real-life J.A.R.V.I.S.
+- [Jarvis-AIO](https://community.home-assistant.io/t/jarvis-aio/1027117): an AI butler for Home Assistant.
 
-## Licencia
+## License
 
 [MIT](LICENSE)

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olimpo · Hermes coordinates everything</title>
+<meta name="claude:search" content="Interactive architecture diagram of a Jarvis-style home assistant called Olimpo: a central agent called Hermes that coordinates the cloud, an always-on Raspberry Pi, a PC that powers on on demand and the devices in the house. Zoom, pan and tap each node to see its role, its connections and the phase it belongs to. Like a network map or infrastructure diagram.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#5a6470,#9aa5b1);--line:light-dark(#d6dbe0,#2a323a);--card:light-dark(#f4f6f8,#171d23);--slab:#ffd84a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:20px 20px 8px;max-width:1400px;margin:auto}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0 0 6px;font-weight:800}
+h1 span{background:var(--slab);color:#101418;padding:0 8px;border-radius:6px}
+header p{margin:0;color:var(--mute);max-width:70ch}
+</style>
+<header>
+<h1><span>Olimpo</span>: Hermes coordinates everything</h1>
+<p>The Raspberry Pi is always on and the PC only powers on when needed. Tap a node to see what it does and what it connects to. Drag or use the buttons to move around, and zoom with the wheel or two fingers.</p>
+</header>
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:12px 20px 24px;max-width:1400px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--card);height:min(78vh,760px);overflow:hidden;touch-action:none;cursor:grab}
+.stage.drag{cursor:grabbing}
+svg{width:100%;height:100%;display:block;user-select:none}
+.ctl{position:absolute;right:12px;top:12px;display:flex;gap:6px}
+.ctl button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 20px Manrope,sans-serif;cursor:pointer}
+.ctl button.w{width:auto;padding:0 12px;font-size:14px}
+.ctl button:focus-visible,.node:focus-visible{outline:3px solid #2f6fde;outline-offset:2px}
+.node{cursor:pointer}
+.edge{fill:none;stroke:var(--mute);stroke-width:1.4;opacity:.45;transition:opacity .2s}
+.elab{font-size:12px;fill:var(--mute);opacity:.8;paint-order:stroke;stroke:var(--card);stroke-width:4px}
+.on .edge{opacity:.1}.on .elab{opacity:.15}
+.on .edge.hot{opacity:1;stroke:var(--ink);stroke-width:2.2}.on .elab.hot{opacity:1;fill:var(--ink)}
+.on .node{opacity:.3}.on .node.hot{opacity:1}
+.zlab{font-size:15px;font-weight:700}
+.nlab{font-size:14px;font-weight:700;fill:var(--ink)}
+.nsub{font-size:12px;fill:var(--mute)}
+aside{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--bg)}
+aside h2{margin:0 0 2px;font-size:24px;line-height:1.1}
+.zone{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;color:#fff;margin:6px 0 10px}
+.role{font-weight:700;margin:0 0 8px}
+aside ul{padding-left:18px;margin:0 0 12px}
+aside li{margin:4px 0}
+.fase{font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.links button{font:600 13px Manrope,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 10px;cursor:pointer;min-height:36px}
+</style>
+<main>
+<div class="stage" id="stage">
+<svg id="svg" viewBox="0 0 1400 940" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Jarvis architecture with Hermes at the center"><g id="world"></g></svg>
+<div class="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="fit" class="w">Fit</button></div>
+</div>
+<aside id="panel" aria-live="polite"></aside>
+</main>
+<script>
+{
+const Z={
+ nube:{n:'Cloud',c:'#2f6fde',r:[20,20,1360,210]},
+ rpi:{n:'Atlas · Raspberry Pi 4 always on',c:'#0e8f8a',r:[20,270,1360,230]},
+ pc:{n:'Prometheus · PC on demand (Wake-on-LAN)',c:'#e0702a',r:[20,550,660,250]},
+ casa:{n:'Home · isolated IoT network',c:'#c7364f',r:[720,550,660,370]}
+};
+const I={
+ brain:'M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3V4zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3V4z',
+ spark:'M12 3v6M12 15v6M3 12h6M15 12h6M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3',
+ code:'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16',
+ branch:'M6 3v12M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM18 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM18 9c0 6-12 3-12 6',
+ cloud:'M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11-1 4 4 0 0 0 1 9z',
+ chat:'M4 5h16v11H9l-5 4z',
+ hex:'M12 2l9 5v10l-9 5-9-5V7zM9 12a3 3 0 1 0 6 0 3 3 0 0 0-6 0z',
+ house:'M3 11l9-8 9 8M5 9v12h14V9M10 21v-6h4v6',
+ ant:'M12 12v9M8 8a6 6 0 0 1 8 0M5 5a10 10 0 0 1 14 0M11 12h2',
+ book:'M4 4h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-5a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h5z',
+ shield:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
+ chip:'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
+ eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0 3 3 0 0 0-6 0',
+ wave:'M3 12h2M7 8v8M11 5v14M15 8v8M19 11v2',
+ mic:'M9 4a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3',
+ cam:'M4 8h4l2-3h4l2 3h4v11H4zM9 13a3 3 0 1 0 6 0 3 3 0 0 0-6 0',
+ screen:'M3 5h18v12H3zM8 21h8M12 17v4',
+ bulb:'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10c1 1 1 2 1 3h6c0-1 0-2 1-3a6 6 0 0 0-4-10z',
+ pad:'M6 9h12a4 4 0 0 1 0 8c-2 0-3-2-4-2h-4c-1 0-2 2-4 2a4 4 0 0 1 0-8zM8 11v4M6 13h4M16 12h1M18 14h1',
+ board:'M4 6h16v12H4zM8 10h3v4H8zM14 10h2M14 13h2'
+};
+const N=[
+ {id:'claude',z:'nube',x:140,y:115,i:'brain',l:'Claude',s:'conversational brain',role:'The intelligence that reasons whenever Hermes or the house needs it.',d:['Plugs into Home Assistant as the conversation agent (Anthropic integration).','That is where Jarvis gets its name, tone and way of speaking.','Answers what you ask Echo by voice.'],f:'Phase 0: set up the integration in Home Assistant.'},
+ {id:'duet',z:'nube',x:360,y:115,i:'spark',l:'Claude Duet',s:'proactive notifications',role:'The one who gets ahead: briefings and alerts before you ask.',d:['Uses the same memory, skills and connectors as your account.','Reads and acts on the house through the Home Assistant MCP.','Can put together a morning briefing with tickets, calendar and house status.'],f:'Phase 5: connect it to the Home Assistant MCP.'},
+ {id:'ccode',z:'nube',x:580,y:115,i:'code',l:'Hephaestus',s:'Claude Code: the hands',role:'Hermes\'s hands for writing code.',d:['Hermes delegates coding work to it through the bridge.','Manages the module repositories.','Never commits without your go-ahead on WhatsApp.'],f:'Already working.'},
+ {id:'github',z:'nube',x:800,y:115,i:'branch',l:'GitHub',s:'versioned code',role:'Where every change Claude Code makes is stored.',d:['Receives approved commits.','Triggers the build on the deployment platform.'],f:'Already working.'},
+ {id:'odoo',z:'nube',x:1020,y:115,i:'cloud',l:'ERP (Odoo.sh)',s:'staging and production',role:'Your ERP: the output of Hermes\'s work.',d:['Staging builds automatically; production only with your approval.','The silverx_iot module receives sensor readings.','Through the ERP MCP, Hermes and Claude can query data.'],f:'Already working.'},
+ {id:'wa',z:'nube',x:1240,y:115,i:'chat',l:'WhatsApp',s:'you approve from your iPhone',role:'Your control: everything critical goes through you.',d:['At every ticket tier, Hermes debates with you before a commit.','Critical home actions (shutting down the PC, disabling the camera) are confirmed here too.','It should only accept your number.'],f:'Working for tickets; the house joins in phase 5.'},
+ {id:'ha',z:'rpi',x:160,y:395,i:'house',l:'Atlas',s:'Home Assistant: the body',role:'Jarvis\'s body: everything physical goes through here.',d:['Already installed and in use on the Raspberry Pi.','Controls lights, Xiaomi, camera, consoles and the PC via Wake-on-LAN.','Exposes everything over MCP to Claude, Duet and Hermes.','Automatic backups: if the Raspberry Pi goes down, everything goes down.'],f:'Phase 0: MCP, Wake-on-LAN, scenes.'},
+ {id:'mqtt',z:'rpi',x:420,y:395,i:'ant',l:'Mosquitto',s:'single MQTT bus',role:'The nervous system: everyone talks through here.',d:['Each device publishes its status to a topic, e.g. hermes/status.','Hermes, Frigate and the displays learn about it instantly.','Avoids direct device-to-device connections.'],f:'Phase 0: install it as a Home Assistant add-on.'},
+ {id:'hermes',z:'rpi',x:700,y:395,i:'hex',l:'Hermes',s:'the Jarvis: coordinates everything',role:'One character with many tools.',d:['Triages tickets into tier 1, 2, 3 and special.','Thinks with Gemma on the PC and delegates code to Claude Code.','Publishes its status (idle, thinking, urgent, solved) for its face on the display.','Wakes the PC when it needs heavy thinking; if you are gaming, it queues the ticket.'],f:'Already working; phase 0: publish status over MQTT.',big:1},
+ {id:'obs',z:'rpi',x:980,y:395,i:'book',l:'Mnemosyne',s:'Obsidian: the memory',role:'Jarvis\'s memory.',d:['Rules per tier with real examples.','Solved cases so Hermes can find the most similar ones.','Routines and what happened at home.'],f:'In progress: vault and index.'},
+ {id:'pihole',z:'rpi',x:1240,y:395,i:'shield',l:'Pi-hole + Tailscale',s:'network and remote access',role:'The home network and the secure way in from outside.',d:['Pi-hole blocks ads for the whole network.','Tailscale lets you in from your phone when away from home.'],f:'Already working.'},
+ {id:'gemma',z:'pc',x:130,y:680,i:'chip',l:'Prometheus',s:'local Gemma: the fire',role:'Hermes\'s local brain for routine work.',d:['Runs on the PC GPU through Ollama, port 11434.','The firewall only allows the Raspberry Pi.','Shuts down with the PC; Hermes wakes it via Wake-on-LAN.'],f:'Already working; phase 0: Wake-on-LAN.'},
+ {id:'frigate',z:'pc',x:350,y:680,i:'eye',l:'Argus',s:'Frigate: the eyes',role:'Jarvis\'s smart eyes.',d:['Receives the RTSP video from the Tapo.','Detects people and recognizes your face.','Alerts over MQTT only if it is a stranger and you are not home.','With the PC off, the Tapo\'s native alerts stay active.'],f:'Phase 2.'},
+ {id:'voz',z:'pc',x:570,y:680,i:'wave',l:'Whisper + Piper',s:'speech to text and back',role:'Turns your voice into text and the answer into speech.',d:['Whisper understands what you say to Echo.','Piper replies with a voice.','They are slow on the Raspberry Pi: better on the PC or Home Assistant Cloud.'],f:'Phase 1.'},
+ {id:'echo',z:'casa',x:820,y:660,i:'mic',l:'Echo',s:'Echo Dot 5: mouth and ears',role:'No longer Alexa: it is how Hermes hears and talks to you.',d:['Model C2N6L4 (cannoli), rooted with echo-dot-assist.','Three wires to J9: ground, D− and D+; never 5 V.','Joins Home Assistant on port 26053.'],f:'Phase 1: once the TS101 arrives.'},
+ {id:'tapo',z:'casa',x:1010,y:660,i:'cam',l:'Tapo C260 camera',s:'RTSP video',role:'What Jarvis sees.',d:['Sends video to Frigate.','Its own notifications are turned off (the 30 to 60 daily alerts).'],f:'Phase 2.'},
+ {id:'pantalla',z:'casa',x:1200,y:660,i:'screen',l:'4.3" touch display',s:'face and monitor',role:'Hermes\'s face and the dashboard for your machines.',d:['Waveshare ESP32-S3 with ESPHome.','One view: CPU, GPU, RAM, temperatures and AI or gaming mode.','Another view: animated eyes that follow Hermes\'s status.'],f:'Phase 3.'},
+ {id:'xiaomi',z:'casa',x:820,y:840,i:'bulb',l:'Xiaomi Home',s:'bulb, fan, scale',role:'The devices you already automate.',d:['They join Home Assistant through the Xiaomi integration.','Temperature, presence and door sensors are added.'],f:'Phases 0 and 4.'},
+ {id:'focos',z:'casa',x:1010,y:840,i:'bulb',l:'Bulbs and plugs',s:'scenes',role:'The light and energy of the house.',d:['The 6 Alexa-compatible bulbs, if the brand allows it.','Energy-monitoring plugs.','Infrared blaster for the TV.'],f:'Phase 4.'},
+ {id:'consolas',z:'casa',x:1200,y:840,i:'pad',l:'Nike',s:'PS5, Switch 2 and PC',role:'Leisure inside Jarvis.',d:['PSN and PS5-MQTT: status, current game, power on by voice.','Nintendo: game and play time.','Gaming mode: dim lights, Hermes paused, the monitor shows the game.'],f:'Phase 0.'},
+ {id:'musica',z:'casa',x:1330,y:860,i:'wave',l:'Dionysus',s:'Spotify and Apple Music',role:'The music of the house.',d:['Spotify and Apple Music integrated into Home Assistant.','Scenes with music, e.g. when you get home.'],f:'Phase 0.'},
+ {id:'arduino',z:'casa',x:1330,y:690,i:'board',l:'Arduino',s:'IoT sensors',role:'Your energy and environment sensors.',d:['Serial readings to the Raspberry Pi and PostgreSQL.','Synced with silverx_iot in the ERP.','Pending: DHT22, ACS712 and RC522.'],f:'Working with simulated data.'}
+];
+const E=[['hermes','gemma','Ollama :11434'],['hermes','ccode','bridge'],['ccode','github','commits'],['github','odoo','build'],['hermes','wa','debate and approval'],['hermes','obs','context'],['hermes','mqtt','status'],['ha','mqtt','MQTT'],['ha','claude','conversation agent'],['duet','ha','MCP'],['ha','gemma','Wake-on-LAN'],['frigate','mqtt','detections'],['tapo','frigate','RTSP'],['echo','ha','voice :26053'],['ha','voz','voice'],['mqtt','pantalla','ESPHome'],['ha','xiaomi','Xiaomi Home'],['ha','focos','scenes'],['ha','consolas','PSN, Nintendo'],['arduino','pihole','serial and API'],['hermes','odoo','ERP MCP'],['ha','musica','Spotify, Apple Music']];
+const W=1400,H=940,byId=Object.fromEntries(N.map(n=>[n.id,n])),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const svg=document.getElementById('svg'),world=document.getElementById('world'),stage=document.getElementById('stage'),panel=document.getElementById('panel');
+const rad=n=>n.big?44:32;
+let h='';
+for(const k in Z){const z=Z[k],[x,y,w,hh]=z.r;h+=`<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="18" fill="${z.c}" fill-opacity=".07" stroke="${z.c}" stroke-opacity=".5"/><text class="zlab" x="${x+18}" y="${y+28}" fill="${z.c}">${esc(z.n)}</text>`}
+E.forEach(([a,b,t],i)=>{const A=byId[a],B=byId[b],mx=(A.x+B.x)/2,my=(A.y+B.y)/2,dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||1,o=Math.min(60,L*.12)*(i%2?1:-1),cx=mx-dy/L*o,cy=my+dx/L*o;h+=`<path class="edge" data-e="${i}" d="M${A.x} ${A.y}Q${cx} ${cy} ${B.x} ${B.y}"/><text class="elab" data-e="${i}" x="${(mx+cx)/2}" y="${(my+cy)/2}" text-anchor="middle">${esc(t)}</text>`});
+N.forEach(n=>{const c=Z[n.z].c,r=rad(n),s=n.big?2.2:1.6;h+=`<g class="node" data-id="${n.id}" tabindex="0" role="button" aria-label="${esc(n.l)}" transform="translate(${n.x} ${n.y})">${n.big?`<circle r="${r+8}" fill="#ffd84a"/>`:''}<circle r="${r}" fill="var(--bg)" stroke="${c}" stroke-width="2.5"/><circle r="${r}" fill="${c}" fill-opacity=".14"/><path d="${I[n.i]}" transform="translate(${-12*s} ${-12*s}) scale(${s})" fill="none" stroke="${c}" stroke-width="${2/s*1.6}" stroke-linecap="round" stroke-linejoin="round"/><text class="nlab" y="${r+20}" text-anchor="middle">${esc(n.l)}</text><text class="nsub" y="${r+36}" text-anchor="middle">${esc(n.s)}</text></g>`});
+world.innerHTML=h;
+const nbr=id=>E.map((e,i)=>[e,i]).filter(([e])=>e[0]===id||e[1]===id);
+function show(id){const n=byId[id],z=Z[n.z],ns=nbr(id);world.classList.add('on');world.querySelectorAll('.hot').forEach(el=>el.classList.remove('hot'));world.querySelector(`.node[data-id="${id}"]`).classList.add('hot');ns.forEach(([e,i])=>{world.querySelectorAll(`[data-e="${i}"]`).forEach(el=>el.classList.add('hot'));world.querySelector(`.node[data-id="${e[0]===id?e[1]:e[0]}"]`).classList.add('hot')});
+panel.innerHTML=`<h2>${esc(n.l)}</h2><span class="zone" style="background:${z.c}">${esc(z.n.split(' · ')[0])}</span><p class="role">${esc(n.role)}</p><ul>${n.d.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${ns.length?`<div class="nsub" style="font-size:13px">Connects to</div><div class="links">${ns.map(([e])=>{const o=e[0]===id?e[1]:e[0];return`<button data-go="${o}">${esc(byId[o].l)} · ${esc(e[2])}</button>`}).join('')}</div>`:''}<div class="fase">${esc(n.f)}</div>`}
+function intro(){world.classList.remove('on');world.querySelectorAll('.hot').forEach(el=>el.classList.remove('hot'));panel.innerHTML=`<h2>How to read it</h2><p class="role">One character, Hermes, with different tools.</p><ul><li><b>Hermes:</b> coordinates everything.</li><li><b>Hephaestus:</b> Claude Code, the hands.</li><li><b>Atlas:</b> Home Assistant, the body.</li><li><b>Mnemosyne:</b> Obsidian, the memory.</li><li><b>Prometheus:</b> the PC with Gemma, the fire.</li><li><b>Argus:</b> Tapo + Frigate, the eyes.</li><li><b>Echo:</b> the Echo Dot 5, mouth and ears.</li><li><b>Nike:</b> gaming mode.</li><li><b>Dionysus:</b> the music.</li></ul><div class="links">${['hermes','ha','mqtt','frigate','echo','musica'].map(o=>`<button data-go="${o}">${esc(byId[o].l)}</button>`).join('')}</div><div class="fase">Tap an empty area to come back here.</div>`}
+panel.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)show(b.dataset.go)});
+let t={x:0,y:0,k:1};const apply=()=>world.setAttribute('transform',`translate(${t.x} ${t.y}) scale(${t.k})`);
+const f=()=>{const r=svg.getBoundingClientRect();return Math.max(W/r.width,H/r.height)};
+const toSvg=(cx,cy)=>{const r=svg.getBoundingClientRect(),q=f();return[(cx-r.left)*q-(r.width*q-W)/2,(cy-r.top)*q-(r.height*q-H)/2]};
+const zoomAt=(px,py,m)=>{const k2=Math.min(4,Math.max(.4,t.k*m));t.x=px-(px-t.x)*k2/t.k;t.y=py-(py-t.y)*k2/t.k;t.k=k2;apply()};
+stage.addEventListener('wheel',e=>{e.preventDefault();const[p,q]=toSvg(e.clientX,e.clientY);zoomAt(p,q,e.deltaY<0?1.12:1/1.12)},{passive:false});
+const P=new Map();let moved=0,pinch=0,downNode=null;
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('.ctl'))return;stage.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);moved=0;downNode=e.target.closest('.node');if(P.size===2){const[a,b]=[...P.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}stage.classList.add('drag')});
+stage.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const prev=P.get(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===2){const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch){const[p,q]=toSvg((a[0]+b[0])/2,(a[1]+b[1])/2);zoomAt(p,q,d/pinch)}pinch=d;moved=99;return}const q=f(),dx=(e.clientX-prev[0])*q,dy=(e.clientY-prev[1])*q;moved+=Math.abs(dx)+Math.abs(dy);if(moved>6){t.x+=dx;t.y+=dy;apply()}});
+const up=e=>{if(!P.has(e.pointerId))return;P.delete(e.pointerId);if(P.size<2)pinch=0;if(!P.size){stage.classList.remove('drag');if(moved<=6){downNode?show(downNode.dataset.id):intro()}}};
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',e=>{P.delete(e.pointerId);stage.classList.remove('drag')});
+world.addEventListener('keydown',e=>{const n=e.target.closest('.node');if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();show(n.dataset.id)}});
+document.getElementById('zin').onclick=()=>zoomAt(W/2,H/2,1.25);
+document.getElementById('zout').onclick=()=>zoomAt(W/2,H/2,.8);
+document.getElementById('fit').onclick=()=>{t={x:0,y:0,k:1};apply()};
+intro();
+}
+</script>
+</body>
+</html>
