@@ -1,0 +1,16 @@
+# Secretos y configuración local
+.env
+*.env
+secrets.yaml
+*.key
+*.pem
+
+# Home Assistant
+.storage/
+home-assistant_v2.db*
+*.log
+
+# Sistema
+.DS_Store
+__pycache__/
+node_modules/
