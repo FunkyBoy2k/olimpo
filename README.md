@@ -2,7 +2,7 @@
 
 **Una base de operaciones personal al estilo Jarvis o TARS: un agente central, Hermes, que trabaja contigo y controla la casa.**
 
-Olimpo junta en un solo sistema el trabajo (tickets de soporte de módulos de Odoo, código y despliegues) y el hogar (voz, cámara, luces, consolas y música). Cada parte lleva el nombre de un dios griego. Hermes coordina y decide a quién delegar, y todo lo crítico pasa por tu aprobación.
+Olimpo junta en un solo sistema el trabajo (atención de tickets de soporte de software, código y despliegues) y el hogar (voz, cámara, luces, consolas y música). Cada parte lleva el nombre de un dios griego. Hermes coordina y decide a quién delegar, y todo lo crítico pasa por tu aprobación.
 
 > Estado: en construcción. Hermes ya clasifica tickets y delega código; la domótica se arma por fases. Ver [la hoja de ruta](docs/fases.md).
 
@@ -26,7 +26,7 @@ Claude es el cerebro de conversación y Claude Duet se encarga de los avisos pro
 
 ```mermaid
 flowchart LR
-  NUBE[Nube<br/>Claude · Duet · Hefesto · GitHub · Odoo.sh · WhatsApp]
+  NUBE[Nube<br/>Claude · Duet · Hefesto · GitHub · Despliegues · WhatsApp]
   ATLAS[Atlas · siempre encendida<br/>Hermes · Home Assistant · Mosquitto · Mnemósine]
   PROM[Prometeo · bajo demanda<br/>Gemma · Frigate · Whisper + Piper]
   CASA[Casa · red IoT separada<br/>Eco · Argos · pantalla · Xiaomi · Nike · Dionisio]
@@ -41,7 +41,7 @@ El detalle completo está en [docs/arquitectura.md](docs/arquitectura.md). El [d
 
 1. **Atlas siempre encendido, Prometeo bajo demanda.** Si la PC está apagada, la casa sigue funcionando.
 2. **Un solo bus:** todo se comunica por MQTT.
-3. **Una sola puerta para la IA:** el MCP de Home Assistant y el MCP de Odoo.
+3. **Una sola puerta para la IA:** el MCP de Home Assistant y el MCP del ERP.
 4. **Una sola memoria:** Mnemósine.
 5. **Permisos en dos niveles:** lo rutinario se hace solo. Lo crítico (commits, producción, apagar la PC, desactivar la cámara) se aprueba por WhatsApp.
 6. **Red IoT separada** para Eco, Argos y los aparatos de la casa.
